@@ -11,13 +11,13 @@
     <tbody>
       <?php foreach ($data as $row): ?>
       <tr>
-        <td class="px-4 py-2"><?= Html::e($row['id']) ?></td>
-        <td class="px-4 py-2"><?= number_format($row['persen'], 2) ?>%</td>
-        <td class="px-4 py-2"><?= Html::e($row['tglbuat']) ?></td>
-        <td class="px-4 py-2"><?= Html::e($row['tglupdate']) ?></td>
-        <td class="px-4 py-2"><?= Html::e($row['pengguna']) ?></td>
-        <td class="px-4 py-2"><?= Label::status($row['status'] == 1) ?></td>
-        <?= Html::rowActions('margin', $margin->rowForForm($row), $row['id'], number_format($row['persen'], 2) . '%') ?>
+        <td class="px-4 py-2"><?= e($row['idmargin_penjualan']) ?></td>
+        <td class="px-4 py-2"><?= number_format((float) $row['persen'], 2) ?>%</td>
+        <td class="px-4 py-2"><?= label_dash($row['tglbuat']) ?></td>
+        <td class="px-4 py-2"><?= label_dash($row['tglupdate']) ?></td>
+        <td class="px-4 py-2"><?= label_dash($row['pengguna']) ?></td>
+        <td class="px-4 py-2"><?= label_status($row['status'] == 1) ?></td>
+        <?= baris_aksi('margin', $margin->rowForForm($row), $row['idmargin_penjualan'], number_format((float) $row['persen'], 2) . '%') ?>
       </tr>
       <?php endforeach; ?>
       <?php if (!$data): ?><tr class="empty"><td colspan="7">Belum ada data.</td></tr><?php endif; ?>

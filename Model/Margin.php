@@ -1,46 +1,61 @@
 <?php
 class Margin extends Model
 {
-    protected $table  = 'margins';
+    protected $view = 'margins';              // view kompleks: hanya SELECT
+    protected $table = 'margin_penjualan';    // tulis ke tabel asli
+    protected $pk = 'idmargin_penjualan';
+    protected $label = 'Margin';
     protected $entity = 'margin';
-    protected $label  = 'Margin';
 
-    protected $writeTable = 'margin_penjualan';
-    protected $writePk    = ['idmargin_penjualan', 'id'];
-    protected $columnMap  = [
-        'persen'    => ['persen'],
-        'status'    => ['status'],
-        'pengguna'  => ['iduser', 'pengguna'],
-        'tglbuat'   => ['created_at', 'tglbuat'],
-        'tglupdate' => ['updated_at', 'tglupdate'],
-    ];
-
-    public function fields(): array
+    public function fields()
     {
         return [
             ['name' => 'persen', 'label' => 'Margin (%)', 'type' => 'number', 'required' => true,
-             'min' => 0, 'max' => 100, 'step' => '0.01', 'cast' => 'float'],
+             'min' => 0, 'max' => 100, 'step' => '0.01'],
             ['name' => 'status', 'label' => 'Status', 'type' => 'select', 'required' => true,
              'options' => ['1' => 'Aktif', '0' => 'Nonaktif']],
         ];
     }
 
-    protected function prepare(string $mode, array $clean, array $ctx, $id): array
+    public function simpan($id, $d, $userId = null)
     {
-        $clean['pengguna'] = (int) ($ctx['user_id'] ?? 0);
-        $raw = $mode === 'create' ? ['tglbuat' => 'NOW()'] : ['tglupdate' => 'NOW()'];
-        return [$clean, $raw];
+        $persen = (float) ($d['persen'] ?? 0);
+        $status = (int) ($d['status'] ?? 0);
+        if ($persen < 0 || $persen > 100) {
+            throw new Exception('Margin harus antara 0 sampai 100.');
+        }
+
+        if ($id == 0) {
+            $this->run(
+                "INSERT INTO `margin_penjualan` (persen, status, iduser, created_at) VALUES (?, ?, ?, NOW())",
+                'dii',
+                [$persen, $status, (int) $userId]
+            );
+        } else {
+            $this->run(
+                "UPDATE `margin_penjualan` SET persen = ?, status = ?, iduser = ?, updated_at = NOW() WHERE idmargin_penjualan = ?",
+                'diii',
+                [$persen, $status, (int) $userId, $id]
+            );
+        }
     }
 
-    public function countActive(): int
+    /** Persen margin yang sedang berlaku (null kalau belum ada). */
+    public function persenAktif()
     {
-        return $this->count('status = 1');
+        $hasil = $this->rows(
+            "SELECT persen FROM margins WHERE idmargin_penjualan = fn_id_margin_aktif()"
+        );
+        return $hasil ? (float) $hasil[0]['persen'] : null;
     }
 
     public function currentPercent()
     {
-        $stmt = $this->conn->query("SELECT persen FROM {$this->table} WHERE status = 1 ORDER BY tglbuat DESC, id DESC LIMIT 1");
-        $v = $stmt->fetchColumn();
-        return $v === false ? null : (float) $v;
+        return $this->persenAktif();
+    }
+
+    public function countActive()
+    {
+        return $this->count('status = 1');
     }
 }

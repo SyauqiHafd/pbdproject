@@ -11,11 +11,11 @@ if (!empty($transaksiModals)) {
 }
 ?>
 
-<?php $flashes = Session::pullFlash(); ?>
+<?php $flashes = ambil_pesan(); ?>
 <?php if ($flashes): ?>
 <div class="toasts">
   <?php foreach ($flashes as $f): ?>
-    <div class="toast toast-<?= Html::e($f['type']) ?>"><?= Html::e($f['message']) ?></div>
+    <div class="toast toast-<?= e($f['type']) ?>"><?= e($f['message']) ?></div>
   <?php endforeach; ?>
 </div>
 <?php endif; ?>

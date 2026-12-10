@@ -16,13 +16,13 @@
     <tbody>
       <?php foreach ($data as $row): ?>
       <tr>
-        <td class="px-4 py-2"><?= Html::e($row['id']) ?></td>
-        <td class="px-4 py-2"><?= Html::e($row['name']) ?></td>
-        <td class="px-4 py-2"><?= Html::e(Label::jenis($row['jenis'])) ?></td>
-        <td class="px-4 py-2"><?= Html::e($row['satuan']) ?></td>
-        <td class="px-4 py-2"><?= number_format($row['harga'], 0, ',', '.') ?></td>
-        <td class="px-4 py-2"><?= Label::status($row['status'] == 1) ?></td>
-        <?= Html::rowActions('barang', $barang->rowForForm($row), $row['id'], $row['name']) ?>
+        <td class="px-4 py-2"><?= e($row['idbarang']) ?></td>
+        <td class="px-4 py-2"><?= e($row['name']) ?></td>
+        <td class="px-4 py-2"><?= e(label_jenis($row['jenis'])) ?></td>
+        <td class="px-4 py-2"><?= e($row['satuan']) ?></td>
+        <td class="px-4 py-2"><?= angka($row['harga']) ?></td>
+        <td class="px-4 py-2"><?= label_status($row['status'] == 1) ?></td>
+        <?= baris_aksi('barang', $barang->rowForForm($row), $row['idbarang'], $row['name']) ?>
       </tr>
       <?php endforeach; ?>
       <?php if (!$data): ?><tr class="empty"><td colspan="7">Belum ada data.</td></tr><?php endif; ?>

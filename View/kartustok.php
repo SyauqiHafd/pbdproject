@@ -1,5 +1,6 @@
 <?php
-$stok = Model::transaksiSiap() ? $kartustok->stokSaatIni() : [];
+$siap = Model::transaksiSiap();
+$stok = $siap ? $kartustok->stokSaatIni() : [];
 $data = $kartustok->all();
 ?>
 <?php include __DIR__ . '/partials/db_belum_siap.php'; ?>
@@ -14,9 +15,9 @@ $data = $kartustok->all();
     <tbody>
       <?php foreach ($stok as $row): ?>
       <tr>
-        <td><?= Html::e($row['nama']) ?></td>
-        <td><?= Label::dash($row['nama_satuan']) ?></td>
-        <td class="num"><?= Label::angka($row['stok']) ?></td>
+        <td><?= e($row['nama']) ?></td>
+        <td><?= label_dash($row['nama_satuan']) ?></td>
+        <td class="num"><?= label_angka($row['stok']) ?></td>
       </tr>
       <?php endforeach; ?>
       <?php if (!$stok): ?><tr class="empty"><td colspan="3">Belum ada barang aktif.</td></tr><?php endif; ?>
@@ -33,14 +34,14 @@ $data = $kartustok->all();
     <tbody>
       <?php foreach ($data as $row): ?>
       <tr>
-        <td><?= Html::e($row['idkartu_stok']) ?></td>
-        <td><?= Html::e($row['created_at']) ?></td>
-        <td><?= Label::dash($row['nama']) ?></td>
-        <td><?= Html::e(Label::jenisStok($row['jenis_transaksi'])) ?></td>
-        <td>#<?= Html::e($row['idtransaksi']) ?></td>
-        <td class="num"><?= Label::angka($row['masuk']) ?></td>
-        <td class="num"><?= Label::angka($row['keluar']) ?></td>
-        <td class="num"><?= Label::angka($row['stock']) ?></td>
+        <td><?= e($row['idkartu_stok']) ?></td>
+        <td><?= e($row['created_at']) ?></td>
+        <td><?= label_dash($row['nama']) ?></td>
+        <td><?= e(label_jenis_stok($row['jenis_transaksi'])) ?></td>
+        <td>#<?= e($row['idtransaksi']) ?></td>
+        <td class="num"><?= label_angka($row['masuk']) ?></td>
+        <td class="num"><?= label_angka($row['keluar']) ?></td>
+        <td class="num"><?= label_angka($row['stock']) ?></td>
       </tr>
       <?php endforeach; ?>
       <?php if (!$data): ?><tr class="empty"><td colspan="8">Belum ada mutasi stok. Stok bertambah saat pengadaan diterima.</td></tr><?php endif; ?>

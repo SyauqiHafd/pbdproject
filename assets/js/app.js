@@ -180,18 +180,72 @@
     openDialog($('#modal-detail'));
   }
 
-  function openProses(kind, id) {
-    var dlg = $('#modal-proses'), terima = kind === 'terima';
-    dlg.querySelector('[name=aksi]').value = terima ? 'penerimaan_terima' : 'penerimaan_batal';
+  function openProses(id, sudah, sisa) {
+    var dlg = $('#modal-proses');
     dlg.querySelector('[name=id]').value = id;
-    $('#proses-title').textContent = terima ? 'Terima pengadaan' : 'Batalkan pengadaan';
-    $('#proses-text').textContent = terima
-      ? 'Pengadaan #' + id + ' diterima. Stok semua barang di dalamnya langsung ditambahkan ke kartu stok.'
+    $('#proses-text').textContent = sudah > 0
+      ? 'Sisa ' + sisa + ' unit pada pengadaan #' + id + ' dibatalkan. Barang yang sudah diterima tetap tercatat di stok. Tindakan ini tidak dapat diurungkan.'
       : 'Pengadaan #' + id + ' dibatalkan dan stok tidak berubah. Tindakan ini tidak dapat diurungkan.';
-    var btn = $('#proses-submit');
-    btn.textContent = terima ? 'Terima barang' : 'Batalkan pengadaan';
-    btn.className = 'btn ' + (terima ? 'btn-dark' : 'btn-danger');
     openDialog(dlg);
+  }
+
+  function angka(n) { return Number(n).toLocaleString('id-ID'); }
+
+  function refreshTerima() {
+    var dlg = $('#modal-terima'), sisa = 0, terima = 0, valid = true;
+    $$('#terima-lines input', dlg).forEach(function (inp) {
+      var max = Number(inp.max), v = inp.value.trim();
+      sisa += max;
+      if (v === '' || !/^\d+$/.test(v) || Number(v) > max) { valid = false; return; }
+      terima += Number(v);
+    });
+    $('#terima-summary').textContent = angka(terima) + ' / ' + angka(sisa) + ' unit';
+    var hint = $('#terima-hint');
+    if (valid && terima === 0) {
+      hint.textContent = 'Tidak ada barang yang diterima. Jika memang tidak ada yang datang, tutup dan pilih Batalkan.';
+    } else if (valid && terima < sisa) {
+      hint.textContent = 'Penerimaan sebagian: sisa ' + angka(sisa - terima) + ' unit tetap menunggu dan bisa diterima nanti.';
+    } else {
+      hint.textContent = 'Isi jumlah yang datang sekarang. Hanya jumlah ini yang masuk ke kartu stok; sisanya tetap menunggu sampai diterima.';
+    }
+    $('#terima-submit').disabled = !valid || terima === 0;
+  }
+
+  function openTerima(info) {
+    var dlg = $('#modal-terima');
+    dlg.querySelector('[name=id]').value = info.id;
+    $('#terima-title').textContent = 'Terima pengadaan #' + info.id;
+    $('#terima-sub').textContent = info.sub;
+
+    var body = $('#terima-lines');
+    body.innerHTML = '';
+    info.lines.forEach(function (l) {
+      var tr = document.createElement('tr');
+      tr.appendChild(cell('td', l.nama));
+      tr.appendChild(cell('td', angka(l.dipesan), 'num'));
+      tr.appendChild(cell('td', angka(l.sudah), 'num'));
+
+      var td = document.createElement('td');
+      td.className = 'num';
+      var inp = document.createElement('input');
+      inp.type = 'number';
+      inp.name = 'diterima[' + l.id + ']';
+      inp.className = 'qty-input';
+      inp.min = 0;
+      inp.max = l.sisa;
+      inp.step = 1;
+      inp.value = l.sisa;
+      inp.required = true;
+      inp.setAttribute('aria-label', 'Jumlah diterima ' + l.nama);
+      td.appendChild(inp);
+      tr.appendChild(td);
+      body.appendChild(tr);
+    });
+
+    refreshTerima();
+    openDialog(dlg);
+    var first = $('input.qty-input', dlg);
+    if (first) first.select();
   }
 
   document.addEventListener('click', function (e) {
@@ -211,14 +265,20 @@
       refreshLines(form);
       return;
     }
+    if ((t = e.target.closest('[data-terima]'))) {
+      var info;
+      try { info = JSON.parse(t.dataset.terima); } catch (err) { return; }
+      openTerima(info);
+      return;
+    }
     if ((t = e.target.closest('[data-proses]'))) {
-      openProses(t.dataset.proses, t.dataset.id);
+      openProses(t.dataset.id, Number(t.dataset.sudah) || 0, Number(t.dataset.sisa) || 0);
       return;
     }
     if ((t = e.target.closest('[data-detail]'))) {
-      var info;
-      try { info = JSON.parse(t.dataset.detail); } catch (err) { return; }
-      openDetail(info);
+      var det;
+      try { det = JSON.parse(t.dataset.detail); } catch (err) { return; }
+      openDetail(det);
     }
   });
 
@@ -227,6 +287,10 @@
       var form = e.target.closest && e.target.closest('[data-lines-form]');
       if (form && e.target.closest('.line')) refreshLines(form);
     });
+  });
+
+  document.addEventListener('input', function (e) {
+    if (e.target.closest && e.target.closest('#terima-lines')) refreshTerima();
   });
 
   $$('dialog[data-autoopen]').forEach(openDialog);

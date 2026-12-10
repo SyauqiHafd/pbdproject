@@ -10,10 +10,10 @@
     <tbody>
       <?php foreach ($data as $row): ?>
       <tr>
-        <td class="px-4 py-2"><?= Html::e($row['id']) ?></td>
-        <td class="px-4 py-2"><?= number_format($row['persen'], 2) ?>%</td>
-        <td class="px-4 py-2"><?= Html::e($row['tglbuat']) ?></td>
-        <td class="px-4 py-2"><?= Label::status($row['status'] == 1) ?></td>
+        <td class="px-4 py-2"><?= e($row['idmargin_penjualan']) ?></td>
+        <td class="px-4 py-2"><?= number_format((float) $row['persen'], 2) ?>%</td>
+        <td class="px-4 py-2"><?= label_dash($row['tglbuat']) ?></td>
+        <td class="px-4 py-2"><?= label_status($row['status'] == 1) ?></td>
       </tr>
       <?php endforeach; ?>
       <?php if (!$data): ?><tr class="empty"><td colspan="4">Belum ada data.</td></tr><?php endif; ?>

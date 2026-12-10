@@ -11,11 +11,11 @@
     <tbody>
       <?php foreach ($data as $row): ?>
       <tr>
-        <td class="px-4 py-2"><?= Html::e($row['id']) ?></td>
-        <td class="px-4 py-2"><?= Html::e($row['nama_corp']) ?></td>
-        <td class="px-4 py-2"><?= Html::e(Label::badan($row['badan'])) ?></td>
-        <td class="px-4 py-2"><?= Label::status($row['status'] == 'Y', 'Aktif', 'Tidak Aktif') ?></td>
-        <?= Html::rowActions('vendor', $vendor->rowForForm($row), $row['id'], $row['nama_corp']) ?>
+        <td class="px-4 py-2"><?= e($row['idvendor']) ?></td>
+        <td class="px-4 py-2"><?= e($row['nama_corp']) ?></td>
+        <td class="px-4 py-2"><?= e(label_badan($row['badan'])) ?></td>
+        <td class="px-4 py-2"><?= label_status($row['status'] == 'Y', 'Aktif', 'Tidak Aktif') ?></td>
+        <?= baris_aksi('vendor', $vendor->rowForForm($row), $row['idvendor'], $row['nama_corp']) ?>
       </tr>
       <?php endforeach; ?>
       <?php if (!$data): ?><tr class="empty"><td colspan="5">Belum ada data.</td></tr><?php endif; ?>

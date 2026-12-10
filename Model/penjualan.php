@@ -1,124 +1,143 @@
 <?php
-
 class Penjualan extends Model
 {
-    protected $table      = 'penjualan';
-    protected $primaryKey = 'idpenjualan';
-    protected $orderDir   = 'DESC';
-    protected $entity     = 'penjualan';
-    protected $label      = 'Penjualan';
+    protected $view = 'sales';
+    protected $table = 'sales';   // view sederhana
+    protected $pk = 'idpenjualan';
+    protected $label = 'Penjualan';
+    protected $entity = 'penjualan';
+    protected $orderDir = 'DESC';
 
     public function all()
     {
-        $sql = "SELECT p.idpenjualan, p.created_at AS tanggal, p.subtotal_nilai, p.ppn, p.total_nilai,
-                       u.username, m.persen
-                  FROM penjualan p
-                  LEFT JOIN `user` u            ON u.iduser = p.iduser
-                  LEFT JOIN margin_penjualan m  ON m.idmargin_penjualan = p.idmargin_penjualan
-                 ORDER BY p.idpenjualan DESC";
-        return $this->conn->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        return $this->rows(
+            "SELECT p.idpenjualan, p.created_at AS tanggal,
+                    p.subtotal AS subtotal_nilai, p.ppn, p.total AS total_nilai,
+                    u.username, m.persen
+               FROM sales p
+               LEFT JOIN pengguna u ON u.iduser = p.iduser
+               LEFT JOIN margins m ON m.idmargin_penjualan = p.idmargin_penjualan
+              ORDER BY p.idpenjualan DESC"
+        );
     }
 
-    public function detailMap(): array
+    public function header($id)
     {
-        $sql = "SELECT d.penjualan_idpenjualan AS idpenjualan, b.nama, d.jumlah,
-                       d.harga_satuan AS harga, d.subtotal
-                  FROM detail_penjualan d
-                  JOIN barang b ON b.idbarang = d.idbarang
-                 ORDER BY d.iddetail_penjualan";
+        $hasil = $this->rows(
+            "SELECT subtotal AS subtotal_nilai, ppn, total AS total_nilai FROM sales WHERE idpenjualan = ?",
+            'i',
+            [$id]
+        );
+        return $hasil ? $hasil[0] : null;
+    }
+
+    public function detail($id)
+    {
+        return $this->rows(
+            "SELECT b.name AS nama, d.jumlah, d.hargasatu AS harga, d.subtotal
+               FROM sales_detail d
+               JOIN products b ON b.idbarang = d.idbarang
+              WHERE d.idpenjualan = ?
+              ORDER BY d.iddetail_penjualan",
+            'i',
+            [$id]
+        );
+    }
+
+    public function detailMap()
+    {
+        $rows = $this->rows(
+            "SELECT d.idpenjualan, b.name AS nama, d.jumlah, d.hargasatu AS harga, d.subtotal
+               FROM sales_detail d
+               JOIN products b ON b.idbarang = d.idbarang
+              ORDER BY d.iddetail_penjualan"
+        );
         $map = [];
-        foreach ($this->conn->query($sql)->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        foreach ($rows as $row) {
             $map[$row['idpenjualan']][] = $row;
         }
         return $map;
     }
 
-    public function barangTersedia(): array
+    /** Barang aktif yang stoknya masih ada, lengkap dengan harga jual. */
+    public function barangTersedia()
     {
-        $sql = "SELECT * FROM (
-                    SELECT b.idbarang, b.nama, s.nama_satuan,
-                           fn_stok_barang(b.idbarang) AS stok,
-                           fn_harga_jual(b.idbarang, fn_id_margin_aktif()) AS harga_jual
-                      FROM barang b
-                      LEFT JOIN satuan s ON s.idsatuan = b.idsatuan
-                     WHERE b.status = 1
-                ) t
-                WHERE t.stok > 0
-                ORDER BY t.nama";
-        return $this->conn->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        return $this->rows(
+            "SELECT b.idbarang, b.name AS nama, b.satuan,
+                    fn_stok_barang(b.idbarang) AS stok,
+                    fn_harga_jual(b.idbarang, fn_id_margin_aktif()) AS harga_jual
+               FROM products b
+              WHERE b.status = 1
+             HAVING stok > 0
+              ORDER BY b.name"
+        );
     }
 
     public function marginAktif()
     {
-        $v = $this->conn->query('SELECT persen FROM margin_penjualan WHERE idmargin_penjualan = fn_id_margin_aktif()')->fetchColumn();
-        return $v === false ? null : (float) $v;
+        $hasil = $this->rows(
+            "SELECT persen FROM margins WHERE idmargin_penjualan = fn_id_margin_aktif()"
+        );
+        return $hasil ? (float) $hasil[0]['persen'] : null;
     }
 
-    public function countToday(): int
+    public function countToday()
     {
-        return (int) $this->conn->query('SELECT COUNT(*) FROM penjualan WHERE DATE(created_at) = CURDATE()')->fetchColumn();
+        return $this->count('DATE(created_at) = CURDATE()');
     }
 
-    public function buat(int $userId, array $items): int
+    /** $items = [[idbarang, jumlah], ...]. */
+    public function buat($userId, $items)
     {
         if (!$items) {
-            throw new InvalidArgumentException('Tambahkan minimal satu barang.');
+            throw new Exception('Tambahkan minimal satu barang.');
         }
 
-        $this->conn->beginTransaction();
+        $this->conn->begin_transaction();
         try {
-            $stmt = $this->conn->prepare('CALL sp_buat_penjualan(?, @id_penjualan)');
-            $stmt->execute([$userId]);
-            $stmt->closeCursor();
-            $id = (int) $this->conn->query('SELECT @id_penjualan')->fetchColumn();
+            $this->call('CALL sp_buat_penjualan(' . (int) $userId . ', @id_penjualan)');
+            $id = (int) $this->conn->query('SELECT @id_penjualan')->fetch_row()[0];
 
-            $add = $this->conn->prepare('CALL sp_tambah_detail_penjualan(?, ?, ?)');
-            foreach ($items as [$idbarang, $jumlah]) {
-                $add->execute([$id, $idbarang, $jumlah]);
-                $add->closeCursor();
+            foreach ($items as $item) {
+                $this->call(
+                    'CALL sp_tambah_detail_penjualan(' . (int) $id . ', ' . (int) $item[0] . ', ' . (int) $item[1] . ')'
+                );
             }
 
             $this->conn->commit();
             return $id;
         } catch (Throwable $e) {
-            if ($this->conn->inTransaction()) {
-                $this->conn->rollBack();
-            }
+            $this->conn->rollback();
             throw $e;
         }
     }
 
-    public function nota(int $id): ?array
+    public function nota($id)
     {
-        $h = $this->conn->prepare(
-            "SELECT p.idpenjualan, p.created_at, p.subtotal_nilai, p.ppn, p.total_nilai, m.persen, u.username
-               FROM penjualan p
-               LEFT JOIN margin_penjualan m ON m.idmargin_penjualan = p.idmargin_penjualan
-               LEFT JOIN `user` u           ON u.iduser = p.iduser
-              WHERE p.idpenjualan = ?"
+        $header = $this->rows(
+            "SELECT p.idpenjualan, p.created_at, p.subtotal AS subtotal_nilai, p.ppn,
+                    p.total AS total_nilai, m.persen, u.username
+               FROM sales p
+               LEFT JOIN margins m ON m.idmargin_penjualan = p.idmargin_penjualan
+               LEFT JOIN pengguna u ON u.iduser = p.iduser
+              WHERE p.idpenjualan = ?",
+            'i',
+            [$id]
         );
-        $h->execute([$id]);
-        $header = $h->fetch(PDO::FETCH_ASSOC);
         if (!$header) {
             return null;
         }
 
-        $l = $this->conn->prepare(
-            "SELECT b.nama, d.jumlah, d.harga_satuan AS harga, d.subtotal
-               FROM detail_penjualan d
-               JOIN barang b ON b.idbarang = d.idbarang
-              WHERE d.penjualan_idpenjualan = ?
-              ORDER BY d.iddetail_penjualan"
-        );
-        $l->execute([$id]);
-
-        $q = $this->conn->prepare('SELECT COALESCE(SUM(jumlah), 0) FROM detail_penjualan WHERE penjualan_idpenjualan = ?');
-        $q->execute([$id]);
+        $lines = $this->detail($id);
+        $jumlah = 0;
+        foreach ($lines as $l) {
+            $jumlah += (int) $l['jumlah'];
+        }
 
         return [
-            'header'        => $header,
-            'lines'         => $l->fetchAll(PDO::FETCH_ASSOC),
-            'jumlah_barang' => (int) $q->fetchColumn(),
+            'header'        => $header[0],
+            'lines'         => $lines,
+            'jumlah_barang' => $jumlah,
         ];
     }
 }

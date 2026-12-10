@@ -1,11 +1,15 @@
 <?php
 $data  = $penjualan->all();
 $lines = $penjualan->detailMap();
+$siap  = Model::transaksiSiap();
+$bolehJual = in_array($user['role'], ['admin', 'kasir'], true) && $siap;
 ?>
 <?php include __DIR__ . '/partials/db_belum_siap.php'; ?>
 <div class="page-head">
   <div class="page-head-title"><h1>Penjualan</h1><span class="badge"><?= count($data) ?> data</span></div>
-  <button type="button" class="btn btn-dark" data-open-form="modal-penjualan"><?= Icon::svg('plus', 16) ?>Buat Penjualan</button>
+  <?php if ($bolehJual): ?>
+  <button type="button" class="btn btn-dark" data-open-form="modal-penjualan"><?= ikon('plus', 16) ?>Buat Penjualan</button>
+  <?php endif; ?>
 </div>
 <div class="tbl-wrap">
   <table class="tbl">
@@ -18,21 +22,21 @@ $lines = $penjualan->detailMap();
     <tbody>
       <?php foreach ($data as $row): ?>
       <?php
-        $detail = Html::detailAttr(
+        $detail = detail_attr(
             'Penjualan #' . $row['idpenjualan'],
             $row['tanggal'] . ', kasir ' . $row['username'],
             $lines[$row['idpenjualan']] ?? [],
-            [['Subtotal', Label::rupiah($row['subtotal_nilai'])], ['PPN', Label::rupiah($row['ppn'])], ['Total', Label::rupiah($row['total_nilai'])]]
+            [['Subtotal', label_rupiah($row['subtotal_nilai'])], ['PPN', label_rupiah($row['ppn'])], ['Total', label_rupiah($row['total_nilai'])]]
         );
       ?>
       <tr>
-        <td><?= Html::e($row['idpenjualan']) ?></td>
-        <td><?= Html::e($row['tanggal']) ?></td>
-        <td><?= Label::dash($row['username']) ?></td>
+        <td><?= e($row['idpenjualan']) ?></td>
+        <td><?= e($row['tanggal']) ?></td>
+        <td><?= label_dash($row['username']) ?></td>
         <td class="num"><?= $row['persen'] === null ? '-' : number_format((float) $row['persen'], 2) . '%' ?></td>
-        <td class="num"><?= Label::angka($row['subtotal_nilai']) ?></td>
-        <td class="num"><?= Label::angka($row['ppn']) ?></td>
-        <td class="num"><?= Label::angka($row['total_nilai']) ?></td>
+        <td class="num"><?= label_angka($row['subtotal_nilai']) ?></td>
+        <td class="num"><?= label_angka($row['ppn']) ?></td>
+        <td class="num"><?= label_angka($row['total_nilai']) ?></td>
         <td class="actions"><button type="button" class="link-btn" data-detail="<?= $detail ?>">Detail</button></td>
       </tr>
       <?php endforeach; ?>

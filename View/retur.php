@@ -10,10 +10,10 @@
     <tbody>
       <?php foreach ($data as $row): ?>
       <tr>
-        <td class="px-4 py-2"><?= Html::e($row["idretur"]) ?></td>
-        <td class="px-4 py-2"><?= Html::e($row["created_at"]) ?></td>
-        <td class="px-4 py-2"><?= Html::e($row["idpenerimaan"]) ?></td>
-        <td class="px-4 py-2"><?= Html::e($row["iduser"]) ?></td>
+        <td class="px-4 py-2"><?= e($row['idretur']) ?></td>
+        <td class="px-4 py-2"><?= label_dash($row['created_at']) ?></td>
+        <td class="px-4 py-2"><?= label_dash($row['idpenerimaan']) ?></td>
+        <td class="px-4 py-2"><?= label_dash($row['username'] ?: $row['iduser']) ?></td>
       </tr>
       <?php endforeach; ?>
       <?php if (!$data): ?><tr class="empty"><td colspan="4">Belum ada data.</td></tr><?php endif; ?>

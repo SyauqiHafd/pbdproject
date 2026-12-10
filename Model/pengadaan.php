@@ -1,79 +1,105 @@
 <?php
-
 class Pengadaan extends Model
 {
-    protected $table      = 'pengadaan';
-    protected $primaryKey = 'idpengadaan';
-    protected $orderDir   = 'DESC';
-    protected $entity     = 'pengadaan';
-    protected $label      = 'Pengadaan';
+    protected $view = 'procurement';
+    protected $table = 'procurement';   // view sederhana
+    protected $pk = 'idpengadaan';
+    protected $label = 'Pengadaan';
+    protected $entity = 'pengadaan';
+    protected $orderDir = 'DESC';
 
-    public function all()
+    /** $status 'P' / 'A' / 'C' untuk menyaring; '%' = semua status. */
+    public function all($status = '%')
     {
-        $sql = "SELECT p.idpengadaan, p.`timestamp` AS tanggal, p.status,
-                       p.subtotal_nilai, p.ppn, p.total_nilai,
-                       v.nama_vendor, v.badan_hukum, u.username
-                  FROM pengadaan p
-                  LEFT JOIN vendor v ON v.idvendor = p.vendor_idvendor
-                  LEFT JOIN `user` u ON u.iduser   = p.user_iduser
-                 ORDER BY p.idpengadaan DESC";
-        return $this->conn->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        return $this->rows(
+            "SELECT p.idpengadaan, p.`timestamp` AS tanggal, p.status,
+                    p.subtotal AS subtotal_nilai, p.ppn, p.total AS total_nilai,
+                    c.nama_corp AS nama_vendor, c.badan AS badan_hukum, u.username
+               FROM procurement p
+               LEFT JOIN companies c ON c.idvendor = p.idvendor
+               LEFT JOIN pengguna u ON u.iduser = p.iduser
+              WHERE p.status LIKE ?
+              ORDER BY p.idpengadaan DESC",
+            's',
+            [$status]
+        );
     }
 
-    public function detailMap(): array
+    public function header($id)
     {
-        $sql = "SELECT d.idpengadaan, b.nama, d.jumlah, d.harga_satuan AS harga, d.sub_total AS subtotal
-                  FROM detail_pengadaan d
-                  JOIN barang b ON b.idbarang = d.idbarang
-                 ORDER BY d.iddetail_pengadaan";
+        $hasil = $this->rows(
+            "SELECT subtotal AS subtotal_nilai, ppn, total AS total_nilai FROM procurement WHERE idpengadaan = ?",
+            'i',
+            [$id]
+        );
+        return $hasil ? $hasil[0] : null;
+    }
+
+    public function detail($id)
+    {
+        return $this->rows(
+            "SELECT b.name AS nama, d.jumlah, d.hargasatu AS harga, d.sub_total AS subtotal
+               FROM procurement_detail d
+               JOIN products b ON b.idbarang = d.idbarang
+              WHERE d.idpengadaan = ?
+              ORDER BY d.iddetail_pengadaan",
+            'i',
+            [$id]
+        );
+    }
+
+    /** Semua detail, dikelompokkan per idpengadaan (untuk modal detail). */
+    public function detailMap()
+    {
+        $rows = $this->rows(
+            "SELECT d.idpengadaan, d.iddetail_pengadaan AS iddetail, b.name AS nama, d.jumlah,
+                    d.hargasatu AS harga, d.sub_total AS subtotal
+               FROM procurement_detail d
+               JOIN products b ON b.idbarang = d.idbarang
+              ORDER BY d.iddetail_pengadaan"
+        );
         $map = [];
-        foreach ($this->conn->query($sql)->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        foreach ($rows as $row) {
             $map[$row['idpengadaan']][] = $row;
         }
         return $map;
     }
 
-    public function vendorOptions(): array
+    public function vendorOptions()
     {
-        $sql = "SELECT idvendor, nama_vendor, badan_hukum FROM vendor WHERE status = 'Y' ORDER BY nama_vendor";
-        return $this->conn->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        return $this->rows(
+            "SELECT idvendor, nama_corp, badan FROM companies WHERE status = 'Y' ORDER BY nama_corp"
+        );
     }
 
-    public function barangOptions(): array
+    public function barangOptions()
     {
-        $sql = "SELECT b.idbarang, b.nama, b.harga, s.nama_satuan
-                  FROM barang b
-                  LEFT JOIN satuan s ON s.idsatuan = b.idsatuan
-                 WHERE b.status = 1
-                 ORDER BY b.nama";
-        return $this->conn->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        return $this->rows(
+            "SELECT idbarang, name AS nama, harga, satuan FROM products WHERE status = 1 ORDER BY name"
+        );
     }
 
-    public function buat(int $userId, int $vendorId, array $items): int
+    public function buat($userId, $vendorId, $items)
     {
         if (!$items) {
-            throw new InvalidArgumentException('Tambahkan minimal satu barang.');
+            throw new Exception('Tambahkan minimal satu barang.');
         }
 
-        $this->conn->beginTransaction();
+        $this->conn->begin_transaction();
         try {
-            $stmt = $this->conn->prepare('CALL sp_buat_pengadaan(?, ?, @id_pengadaan)');
-            $stmt->execute([$userId, $vendorId]);
-            $stmt->closeCursor();
-            $id = (int) $this->conn->query('SELECT @id_pengadaan')->fetchColumn();
+            $this->call('CALL sp_buat_pengadaan(' . (int) $userId . ', ' . (int) $vendorId . ', @id_pengadaan)');
+            $id = (int) $this->conn->query('SELECT @id_pengadaan')->fetch_row()[0];
 
-            $add = $this->conn->prepare('CALL sp_tambah_detail_pengadaan(?, ?, ?)');
-            foreach ($items as [$idbarang, $jumlah]) {
-                $add->execute([$id, $idbarang, $jumlah]);
-                $add->closeCursor();
+            foreach ($items as $item) {
+                $this->call(
+                    'CALL sp_tambah_detail_pengadaan(' . (int) $id . ', ' . (int) $item[0] . ', ' . (int) $item[1] . ')'
+                );
             }
 
             $this->conn->commit();
             return $id;
         } catch (Throwable $e) {
-            if ($this->conn->inTransaction()) {
-                $this->conn->rollBack();
-            }
+            $this->conn->rollback();
             throw $e;
         }
     }

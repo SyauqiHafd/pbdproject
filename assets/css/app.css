@@ -302,6 +302,13 @@ button, input, select { font: inherit; color: inherit; }
 }
 .line select:focus, .line input:focus { background: #fff; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(124, 131, 207, .18); }
 .line-info { font-size: 12px; color: var(--muted-2); }
+.qty-input {
+  width: 96px; padding: 8px 10px; border-radius: 10px; background: var(--surface); text-align: right;
+  border: 1px solid var(--line); outline: 0; font-size: 14px; font-variant-numeric: tabular-nums;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.qty-input:focus { background: #fff; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(124, 131, 207, .18); }
+.qty-input:invalid { border-color: #d9534f; }
 .lines-total { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); }
 .lines-total strong { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .margin-note { margin-bottom: 12px; }

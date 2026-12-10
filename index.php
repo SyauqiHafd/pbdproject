@@ -1,6 +1,4 @@
 <?php
-require_once __DIR__ . '/bootstrap.php';
+require_once 'bootstrap.php';
 
-$user = (new AuthController())->user();
-header('Location: ' . ($user ? AuthController::homeFor($user) : 'login.php'));
-exit;
+pindah(isset($_SESSION['user']) ? $_SESSION['user']['home'] : 'login.php');

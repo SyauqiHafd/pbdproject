@@ -11,9 +11,9 @@
     <tbody>
       <?php foreach ($data as $row): ?>
       <tr>
-        <td class="px-4 py-2"><?= Html::e($row['idrole']) ?></td>
-        <td class="px-4 py-2"><?= Html::e($row['nama_role']) ?></td>
-        <?= Html::rowActions('role', $role->rowForForm($row), $row['idrole'], $row['nama_role']) ?>
+        <td class="px-4 py-2"><?= e($row['idrole']) ?></td>
+        <td class="px-4 py-2"><?= e($row['nama_role']) ?></td>
+        <?= baris_aksi('role', $role->rowForForm($row), $row['idrole'], $row['nama_role']) ?>
       </tr>
       <?php endforeach; ?>
       <?php if (!$data): ?><tr class="empty"><td colspan="3">Belum ada data.</td></tr><?php endif; ?>

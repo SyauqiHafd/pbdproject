@@ -1,88 +1,121 @@
 <?php
-
+/**
+ * Model dasar.
+ *
+ * Aturan akses data:
+ * - SELECT selalu melalui VIEW ($view).
+ * - INSERT/UPDATE/DELETE melalui $table. Untuk view sederhana $table = $view;
+ *   untuk view kompleks (products, pengguna, margins) $table = tabel asli.
+ */
 class Model
 {
     protected $conn;
-    protected $table;                 
-    protected $primaryKey = 'id';     
-    protected $orderDir   = 'ASC';
-    protected $entity     = '';
-    protected $label      = '';
-
-    protected $writeTable = null;     
-    protected $writePk    = [];       
-    protected $columnMap  = [];       
-
-    private static $schemaCache = [];
+    protected $view;       // sumber baca (view)
+    protected $table;      // sumber tulis (view sederhana / tabel asli)
+    protected $pk = 'id';
+    protected $label = '';
+    protected $entity = '';
+    protected $orderDir = 'ASC';
 
     public function __construct()
     {
-        $db         = new Database();
-        $this->conn = $db->connect();
+        $this->conn = Database::connect();
     }
 
-    public function entity(): string     { return $this->entity; }
-    public function label(): string      { return $this->label; }
-    public function primaryKey(): string { return $this->primaryKey; }
-
-    public static function transaksiSiap(): bool
+    protected function run($sql, $tipe = '', $data = [])
     {
-        static $siap = null;
-        if ($siap !== null) {
-            return $siap;
+        $stmt = $this->conn->prepare($sql);
+        if ($stmt === false) {
+            throw new RuntimeException($this->conn->error);
         }
-        try {
-            $conn = (new Database())->connect();
-            $rutin = ['fn_persen_ppn', 'fn_hitung_ppn', 'fn_stok_barang', 'fn_id_margin_aktif', 'fn_harga_jual',
-                      'sp_hitung_pengadaan', 'sp_hitung_penjualan', 'sp_buat_pengadaan', 'sp_tambah_detail_pengadaan',
-                      'sp_proses_penerimaan', 'sp_buat_penjualan', 'sp_tambah_detail_penjualan'];
-            $trigger = ['trg_detail_pengadaan_bi', 'trg_detail_pengadaan_ai', 'trg_detail_penerimaan_ai',
-                        'trg_detail_penjualan_bi', 'trg_detail_penjualan_ai'];
-
-            $q = $conn->prepare('SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_NAME IN ('
-                . implode(',', array_fill(0, count($rutin), '?')) . ')');
-            $q->execute($rutin);
-            $nRutin = (int) $q->fetchColumn();
-
-            $q = $conn->prepare('SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME IN ('
-                . implode(',', array_fill(0, count($trigger), '?')) . ')');
-            $q->execute($trigger);
-            $nTrigger = (int) $q->fetchColumn();
-
-            $siap = $nRutin === count($rutin) && $nTrigger === count($trigger);
-        } catch (PDOException $e) {
-            $siap = false;
+        if ($tipe !== '' && $data) {
+            $stmt->bind_param($tipe, ...$data);
         }
-        return $siap;
+        $stmt->execute();
+        return $stmt;
+    }
+
+    public function rows($sql, $tipe = '', $data = [])
+    {
+        $stmt = $this->run($sql, $tipe, $data);
+        $result = $stmt->get_result();
+        $rows = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+        $stmt->close();
+        return $rows;
+    }
+
+    /**
+     * Jalankan CALL procedure dan habiskan seluruh result set agar koneksi
+     * tidak "out of sync".
+     */
+    protected function call($sql)
+    {
+        $result = $this->conn->query($sql);
+        if ($result instanceof mysqli_result) {
+            $result->free();
+        }
+        while ($this->conn->more_results() && $this->conn->next_result()) {
+            if ($extra = $this->conn->store_result()) {
+                $extra->free();
+            }
+        }
     }
 
     public function all()
     {
-        $stmt = $this->conn->query("SELECT * FROM {$this->table} ORDER BY {$this->primaryKey} {$this->orderDir}");
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $source = $this->view ?: $this->table;
+        return $this->rows("SELECT * FROM `{$source}` ORDER BY `{$this->pk}` {$this->orderDir}");
     }
 
     public function find($id)
     {
-        $stmt = $this->conn->prepare("SELECT * FROM {$this->table} WHERE {$this->primaryKey} = :id LIMIT 1");
-        $stmt->execute([':id' => $id]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $row ?: null;
+        $source = $this->view ?: $this->table;
+        $data = $this->rows(
+            "SELECT * FROM `{$source}` WHERE `{$this->pk}` = ? LIMIT 1",
+            'i',
+            [$id]
+        );
+        return $data[0] ?? null;
     }
 
-    public function count(string $where = '1=1', array $params = []): int
+    public function count($where = '1')
     {
-        $stmt = $this->conn->prepare("SELECT COUNT(*) FROM {$this->table} WHERE {$where}");
-        $stmt->execute($params);
-        return (int) $stmt->fetchColumn();
+        $source = $this->view ?: $this->table;
+        $hasil = $this->conn->query("SELECT COUNT(*) FROM `{$source}` WHERE $where");
+        if ($hasil === false) {
+            throw new RuntimeException($this->conn->error);
+        }
+        return (int) $hasil->fetch_row()[0];
     }
 
-    public function fields(): array
+    public function hapus($id)
+    {
+        $this->run("DELETE FROM `{$this->table}` WHERE `{$this->pk}` = ?", 'i', [$id]);
+    }
+
+    public function label()
+    {
+        return $this->label !== '' ? $this->label : static::class;
+    }
+
+    public function entity()
+    {
+        return $this->entity !== '' ? $this->entity : strtolower(static::class);
+    }
+
+    public function primaryKey()
+    {
+        return $this->pk;
+    }
+
+    /** Definisi field untuk modal tambah/ubah. */
+    public function fields()
     {
         return [];
     }
 
-    public function rowForForm(array $row): array
+    /** Nilai baris untuk mengisi form edit. */
+    public function rowForForm($row)
     {
         $out = [];
         foreach ($this->fields() as $f) {
@@ -91,248 +124,63 @@ class Model
             }
             $out[$f['name']] = $row[$f['name']] ?? '';
         }
-        $out['__id'] = $row[$this->primaryKey] ?? '';
+        $out['__id'] = $row[$this->pk] ?? '';
         return $out;
     }
 
-
-    public function save($id, array $input, array $ctx = []): void
+    /** Simpan data. Model turunan wajib mengimplementasikan. */
+    public function simpan($id, $d, $userId = null)
     {
-        $mode  = $id === null ? 'create' : 'update';
-        $clean = $this->validate($input, $mode);
-        [$data, $raw] = $this->prepare($mode, $clean, $ctx, $id);
-
-        if ($mode === 'create') {
-            $this->insertRow($data, $raw);
-        } else {
-            $this->updateRow($id, $data, $raw);
-        }
+        throw new RuntimeException('Simpan belum diimplementasikan untuk ' . static::class . '.');
     }
 
-    public function remove($id, array $ctx = []): void
+    /** Cek apakah function, procedure, dan trigger transaksi sudah terpasang. */
+    public static function transaksiSiap()
     {
-        $this->guardDelete($id, $ctx);
-        $sql  = 'DELETE FROM ' . $this->q($this->targetTable()) . ' WHERE ' . $this->q($this->targetPk()) . ' = :id';
-        $stmt = $this->conn->prepare($sql);
-        $stmt->execute([':id' => $id]);
-        if ($stmt->rowCount() === 0) {
-            throw new InvalidArgumentException('Data tidak ditemukan.');
-        }
-    }
-
-    protected function prepare(string $mode, array $clean, array $ctx, $id): array
-    {
-        return [$clean, []];
-    }
-
-    protected function guardDelete($id, array $ctx): void
-    {
-    }
-
-    protected function valueForTable(string $field, $value, string $column)
-    {
-        return $value;
-    }
-
-    protected function validate(array $input, string $mode): array
-    {
-        $errors = [];
-        $clean  = [];
-
-        foreach ($this->fields() as $f) {
-            $name  = $f['name'];
-            $label = $f['label'];
-            $value = trim((string) ($input[$name] ?? ''));
-
-            if ($f['type'] === 'password' && $mode === 'update' && $value === '') {
-                continue; // password dikosongkan saat edit = tidak diubah
-            }
-            if ($value === '') {
-                if (!empty($f['required'])) {
-                    $errors[] = "$label wajib diisi.";
-                }
-                continue;
-            }
-
-            switch ($f['type']) {
-                case 'select':
-                    if (!in_array($value, array_map('strval', array_keys($f['options'])), true)) {
-                        $errors[] = "$label tidak valid.";
-                        continue 2;
-                    }
-                    break;
-                case 'number':
-                    if (!is_numeric($value)) {
-                        $errors[] = "$label harus berupa angka.";
-                        continue 2;
-                    }
-                    if (isset($f['min']) && $value < $f['min']) {
-                        $errors[] = "$label minimal {$f['min']}.";
-                        continue 2;
-                    }
-                    if (isset($f['max']) && $value > $f['max']) {
-                        $errors[] = "$label maksimal {$f['max']}.";
-                        continue 2;
-                    }
-                    $value = ($f['cast'] ?? '') === 'int' ? (int) round((float) $value) : (float) $value;
-                    break;
-                default: // text, password
-                    if (isset($f['max']) && Str::len($value) > $f['max']) {
-                        $errors[] = "$label maksimal {$f['max']} karakter.";
-                        continue 2;
-                    }
-            }
-            $clean[$name] = $value;
+        static $siap = null;
+        if ($siap !== null) {
+            return $siap;
         }
 
-        if ($errors) {
-            throw new InvalidArgumentException(implode(' ', $errors));
-        }
-        return $clean;
-    }
+        $rutin = [
+            'fn_hitung_ppn', 'fn_stok_barang', 'fn_id_margin_aktif', 'fn_harga_jual',
+            'sp_hitung_pengadaan', 'sp_hitung_penjualan', 'sp_buat_pengadaan',
+            'sp_tambah_detail_pengadaan', 'sp_proses_penerimaan', 'sp_tambah_detail_penerimaan',
+            'sp_buat_penjualan',
+            'sp_tambah_detail_penjualan',
+        ];
+        $trigger = [
+            'trg_detail_pengadaan_bi', 'trg_detail_pengadaan_ai', 'trg_detail_penerimaan_ai',
+            'trg_detail_penjualan_bi', 'trg_detail_penjualan_ai',
+        ];
 
-
-    protected function q(string $identifier): string
-    {
-        return '`' . str_replace('`', '``', $identifier) . '`';
-    }
-
-    protected function targetTable(): string
-    {
-        return $this->writeTable ?: $this->table;
-    }
-
-    protected function schema(): array
-    {
-        $t = $this->targetTable();
-        if (!isset(self::$schemaCache[$t])) {
-            try {
-                $rows = $this->conn->query('SHOW COLUMNS FROM ' . $this->q($t))->fetchAll(PDO::FETCH_ASSOC);
-            } catch (PDOException $e) {
-                throw new InvalidArgumentException("Tabel '{$t}' tidak ditemukan di database. Periksa nama tabel pada properti \$writeTable.");
-            }
-            $cols = [];
-            foreach ($rows as $r) {
-                $cols[strtolower($r['Field'])] = [
-                    'name' => $r['Field'],
-                    'auto' => stripos((string) $r['Extra'], 'auto_increment') !== false,
-                ];
-            }
-            self::$schemaCache[$t] = $cols;
-        }
-        return self::$schemaCache[$t];
-    }
-
-    private function pickColumn(array $candidates, string $what): string
-    {
-        $schema = $this->schema();
-        foreach ($candidates as $c) {
-            if (isset($schema[strtolower($c)])) {
-                return $schema[strtolower($c)]['name'];
-            }
-        }
-        $ada = implode(', ', array_column($schema, 'name'));
-        throw new InvalidArgumentException(
-            "Kolom untuk {$what} tidak ditemukan di tabel '{$this->targetTable()}' (dicari: " . implode('/', $candidates)
-            . "). Kolom yang ada: {$ada}. Sesuaikan \$columnMap / \$writePk pada class " . static::class . '.'
-        );
-    }
-
-    protected function colFor(string $field): string
-    {
-        if (!$this->writeTable) {
-            return $field;
-        }
-        return $this->pickColumn($this->columnMap[$field] ?? [$field], "'{$field}'");
-    }
-
-    protected function targetPk(): string
-    {
-        if (!$this->writeTable) {
-            return $this->primaryKey;
-        }
-        return $this->pickColumn($this->writePk ?: [$this->primaryKey], 'kunci utama');
-    }
-
-
-    private function insertRow(array $data, array $raw): void
-    {
-        $cols = [];   
-        foreach ($data as $field => $value) {
-            $col        = $this->colFor($field);
-            $cols[$col] = $this->valueForTable($field, $value, $col);
-        }
-        $exprs = []; 
-        foreach ($raw as $field => $expr) {
-            $exprs[$this->colFor($field)] = $expr;
-        }
-
-        // kunci utama bukan AUTO_INCREMENT -> buat id berikutnya sendiri
-        $needsId = false;
-        if ($this->writeTable) {
-            $pk = $this->targetPk();
-            $needsId = empty($this->schema()[strtolower($pk)]['auto']);
-        }
-
-        $table = $this->q($this->targetTable());
-        $run = function (?int $newId) use ($cols, $exprs, $table) {
-            $names  = [];
-            $marks  = [];
-            $params = [];
-            if ($newId !== null) {
-                $names[]  = $this->q($this->targetPk());
-                $marks[]  = '?';
-                $params[] = $newId;
-            }
-            foreach ($cols as $c => $v) {
-                $names[]  = $this->q($c);
-                $marks[]  = '?';
-                $params[] = $v;
-            }
-            foreach ($exprs as $c => $expr) {
-                $names[] = $this->q($c);
-                $marks[] = $expr;
-            }
-            $sql = "INSERT INTO {$table} (" . implode(', ', $names) . ') VALUES (' . implode(', ', $marks) . ')';
-            $this->conn->prepare($sql)->execute($params);
-        };
-
-        if (!$needsId) {
-            $run(null);
-            return;
-        }
-
-        $this->conn->beginTransaction();
         try {
-            $stmt = $this->conn->query('SELECT COALESCE(MAX(' . $this->q($this->targetPk()) . "), 0) + 1 FROM {$table} FOR UPDATE");
-            $run((int) $stmt->fetchColumn());
-            $this->conn->commit();
+            $conn = Database::connect();
+
+            $place = implode(',', array_fill(0, count($rutin), '?'));
+            $stmt = $conn->prepare("SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_NAME IN ($place)");
+            $stmt->bind_param(str_repeat('s', count($rutin)), ...$rutin);
+            $stmt->execute();
+            $nRutin = (int) $stmt->get_result()->fetch_row()[0];
+            $stmt->close();
+
+            $place = implode(',', array_fill(0, count($trigger), '?'));
+            $stmt = $conn->prepare("SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME IN ($place)");
+            $stmt->bind_param(str_repeat('s', count($trigger)), ...$trigger);
+            $stmt->execute();
+            $nTrigger = (int) $stmt->get_result()->fetch_row()[0];
+            $stmt->close();
+
+            $stmt = $conn->prepare("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'detail_penerimaan' AND COLUMN_NAME = 'iddetail_pengadaan'");
+            $stmt->execute();
+            $adaKolom = (int) $stmt->get_result()->fetch_row()[0] === 1;
+            $stmt->close();
+
+            $siap = ($nRutin === count($rutin) && $nTrigger === count($trigger) && $adaKolom);
         } catch (Throwable $e) {
-            $this->conn->rollBack();
-            throw $e;
+            $siap = false;
         }
-    }
 
-    private function updateRow($id, array $data, array $raw): void
-    {
-        $set    = [];
-        $params = [];
-        foreach ($data as $field => $value) {
-            $col      = $this->colFor($field);
-            $set[]    = $this->q($col) . ' = ?';
-            $params[] = $this->valueForTable($field, $value, $col);
-        }
-        foreach ($raw as $field => $expr) {
-            $set[] = $this->q($this->colFor($field)) . ' = ' . $expr;
-        }
-        $params[] = $id;
-
-        $sql  = 'UPDATE ' . $this->q($this->targetTable()) . ' SET ' . implode(', ', $set)
-              . ' WHERE ' . $this->q($this->targetPk()) . ' = ?';
-        $stmt = $this->conn->prepare($sql);
-        $stmt->execute($params);
-        if ($stmt->rowCount() === 0) {
-            throw new InvalidArgumentException('Data tidak ditemukan.');
-        }
+        return $siap;
     }
 }

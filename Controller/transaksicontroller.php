@@ -2,106 +2,115 @@
 class TransaksiController
 {
     private const AKSI = [
-        'pengadaan_buat'    => ['menu' => 'pengadaan',  'role' => ['admin']],
-        'penerimaan_terima' => ['menu' => 'penerimaan', 'role' => ['admin', 'staff']],
-        'penerimaan_batal'  => ['menu' => 'penerimaan', 'role' => ['admin', 'staff']],
-        'penjualan_buat'    => ['menu' => 'penjualan',  'role' => ['admin', 'staff']],
+        'pengadaan_buat'    => ['menu' => 'pengadaan',  'roles' => ['admin', 'staff']],
+        'penerimaan_terima' => ['menu' => 'penerimaan', 'roles' => ['admin', 'staff']],
+        'penerimaan_batal'  => ['menu' => 'penerimaan', 'roles' => ['admin', 'staff']],
+        'penjualan_buat'    => ['menu' => 'penjualan',  'roles' => ['admin', 'kasir']],
     ];
 
-    public function handle(): void
+    public function handle()
     {
-        $user = (new AuthController())->user();
-        if (!$user) {
-            header('Location: login.php');
-            exit;
-        }
+        $user = (new AuthController())->cek();
+
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             $this->kembali($user, 'dashboard');
         }
 
-        $aksi = (string) ($_POST['aksi'] ?? '');
+        $aksi = $_POST['aksi'] ?? '';
         if (!isset(self::AKSI[$aksi])) {
-            Session::flash('error', 'Aksi transaksi tidak dikenali.');
+            pesan('error', 'Aksi transaksi tidak dikenali.');
             $this->kembali($user, 'dashboard');
         }
 
         $menu = self::AKSI[$aksi]['menu'];
-        if (!in_array($user['role'], self::AKSI[$aksi]['role'], true)) {
-            Session::flash('error', 'Anda tidak memiliki akses untuk aksi ini.');
-            $this->kembali($user, 'dashboard');
+        if (!in_array($user['role'], self::AKSI[$aksi]['roles'], true)) {
+            pesan('error', 'Anda tidak memiliki akses untuk aksi ini.');
+            $this->kembali($user, $menu);
         }
-        if (!Session::checkCsrf($_POST['csrf'] ?? null)) {
-            Session::flash('error', 'Sesi form kedaluwarsa, silakan ulangi.');
+
+        if (!cek_csrf($_POST['csrf'] ?? null)) {
+            pesan('error', 'Sesi form kedaluwarsa, silakan ulangi.');
             $this->kembali($user, $menu);
         }
 
         try {
-            switch ($aksi) {
-                case 'pengadaan_buat':
-                    $this->pengadaanBuat($user);
-                    break;
-                case 'penerimaan_terima':
-                case 'penerimaan_batal':
-                    $this->penerimaanProses($user, $aksi === 'penerimaan_terima');
-                    break;
-                case 'penjualan_buat':
-                    $this->penjualanBuat($user);
-                    break;
+            if ($aksi === 'pengadaan_buat') {
+                $this->pengadaanBuat($user);
+            } elseif ($aksi === 'penjualan_buat') {
+                $this->penjualanBuat($user);
+            } else {
+                $this->penerimaanProses($user, $aksi === 'penerimaan_terima');
             }
-        } catch (InvalidArgumentException $e) {
-            Session::flash('error', $e->getMessage());
-        } catch (PDOException $e) {
-            Session::flash('error', $this->pesanDatabase($e));
+        } catch (Throwable $e) {
+            pesan('error', $this->pesanDatabase($e));
         }
 
         $this->kembali($user, $menu);
     }
 
-
-    private function pengadaanBuat(array $user): void
+    private function pengadaanBuat($user)
     {
         $vendor = trim((string) ($_POST['vendor'] ?? ''));
-        if (!ctype_digit($vendor)) {
-            throw new InvalidArgumentException('Pilih vendor terlebih dahulu.');
+        if (!ctype_digit($vendor) || (int) $vendor <= 0) {
+            throw new Exception('Pilih vendor terlebih dahulu.');
         }
+
         $id = (new Pengadaan())->buat((int) $user['id'], (int) $vendor, $this->items());
-        Session::flash('success', "Pengadaan #{$id} dibuat dan menunggu penerimaan.");
+        pesan('success', "Pengadaan #$id dibuat dan menunggu penerimaan.");
     }
 
-    private function penerimaanProses(array $user, bool $terima): void
+    private function penerimaanProses($user, $terima)
     {
         $id = trim((string) ($_POST['id'] ?? ''));
-        if (!ctype_digit($id)) {
-            throw new InvalidArgumentException('Pengadaan tidak valid.');
+        if (!ctype_digit($id) || (int) $id <= 0) {
+            throw new Exception('Pengadaan tidak valid.');
         }
-        (new Penerimaan())->proses((int) $id, (int) $user['id'], $terima ? 'A' : 'C');
 
-        Session::flash('success', $terima
-            ? "Pengadaan #{$id} diterima. Stok barang sudah masuk ke kartu stok."
-            : "Pengadaan #{$id} dibatalkan.");
+        $diterima = [];
+        if ($terima) {
+            $diterima = $_POST['diterima'] ?? [];
+            if (!is_array($diterima)) {
+                throw new Exception('Jumlah diterima tidak valid.');
+            }
+        }
+
+        $hasil = (new Penerimaan())->proses((int) $id, (int) $user['id'], $terima ? 'A' : 'C', $diterima);
+
+        if (!$terima) {
+            pesan('success', "Pengadaan #$id ditutup. Sisa yang belum diterima dibatalkan.");
+        } elseif ($hasil['sisa'] > 0) {
+            pesan('success', sprintf(
+                'Pengadaan #%d: %s unit diterima, %s unit masih menunggu.',
+                $id,
+                angka($hasil['diterima']),
+                angka($hasil['sisa'])
+            ));
+        } else {
+            pesan('success', "Pengadaan #$id diterima penuh. Stok sudah masuk ke kartu stok.");
+        }
     }
 
-    private function penjualanBuat(array $user): void
+    private function penjualanBuat($user)
     {
         $model = new Penjualan();
         $id    = $model->buat((int) $user['id'], $this->items());
         $nota  = $model->nota($id);
 
-        Session::set('nota', $id);   
+        $_SESSION['nota'] = $id;
         if ($nota) {
-            Session::flash('success', sprintf(
+            pesan('success', sprintf(
                 'Penjualan #%d berhasil: %s barang, total %s.',
                 $id,
-                Label::angka($nota['jumlah_barang']),
-                Label::rupiah($nota['header']['total_nilai'])
+                angka($nota['jumlah_barang']),
+                rupiah($nota['header']['total_nilai'])
             ));
         } else {
-            Session::flash('success', "Penjualan #{$id} berhasil.");
+            pesan('success', "Penjualan #$id berhasil.");
         }
     }
 
-
-    private function items(): array
+    /** Ambil baris barang dan jumlah dari form; baris kosong dilewati. */
+    private function items()
     {
         $barang = $_POST['barang'] ?? [];
         $jumlah = $_POST['jumlah'] ?? [];
@@ -110,36 +119,42 @@ class TransaksiController
         }
 
         $items = [];
-        foreach ($barang as $i => $idb) {
-            $idb = trim((string) $idb);
-            $qty = trim((string) ($jumlah[$i] ?? ''));
-            if ($idb === '' && $qty === '') {
+        foreach ($barang as $i => $idbarang) {
+            $idbarang = trim((string) $idbarang);
+            $qty      = trim((string) ($jumlah[$i] ?? ''));
+            if ($idbarang === '' && $qty === '') {
                 continue;
             }
-            if (!ctype_digit($idb) || !ctype_digit($qty) || (int) $qty < 1) {
-                throw new InvalidArgumentException('Setiap baris wajib berisi barang dan jumlah (bilangan bulat, minimal 1).');
+            if (!ctype_digit($idbarang) || !ctype_digit($qty) || (int) $qty < 1) {
+                throw new Exception('Setiap baris wajib berisi barang dan jumlah minimal 1.');
             }
-            $items[] = [(int) $idb, (int) $qty];
+            $items[] = [(int) $idbarang, (int) $qty];
+        }
+
+        if (!$items) {
+            throw new Exception('Tambahkan minimal satu barang.');
         }
         return $items;
     }
 
-    private function kembali(array $user, string $menu): void
+    private function kembali($user, $menu)
     {
         $tujuan = $menu === 'dashboard' ? '' : '?menu=' . urlencode($menu);
-        header('Location: ' . AuthController::homeFor($user) . $tujuan);
-        exit;
+        pindah(AuthController::homeFor($user) . $tujuan);
     }
 
-    private function pesanDatabase(PDOException $e): string
+    private function pesanDatabase($e)
     {
-        $info = $e->errorInfo ?? [];
-        if (($info[0] ?? '') === '45000') {
-            return (string) ($info[2] ?? 'Transaksi ditolak.');
+        $code = (int) $e->getCode();
+        if (method_exists($e, 'getSqlState') && $e->getSqlState() === '45000') {
+            return $e->getMessage();
         }
-        switch ($info[1] ?? 0) {
+
+        switch ($code) {
+            case 1644:
+                return $e->getMessage();
             case 1305:
-                return 'Function/procedure/trigger belum terpasang.';
+                return 'Function/procedure/trigger transaksi belum terpasang. Impor database/proyek_uts.sql.';
             case 1451:
                 return 'Data tidak dapat diubah karena masih dipakai oleh data lain.';
             case 1452:
@@ -147,6 +162,7 @@ class TransaksiController
             case 1062:
                 return 'Data sudah ada (duplikat). Coba ulangi.';
         }
-        return 'Gagal memproses transaksi: ' . Str::cut($e->getMessage(), 200);
+
+        return 'Gagal memproses transaksi: ' . potong($e->getMessage(), 200);
     }
 }

@@ -11,10 +11,10 @@
     <tbody>
       <?php foreach ($data as $row): ?>
       <tr>
-        <td class="px-4 py-2"><?= Html::e($row['id']) ?></td>
-        <td class="px-4 py-2"><?= Html::e($row['username']) ?></td>
-        <td class="px-4 py-2"><?= Html::e($row['role']) ?></td>
-        <?= Html::rowActions('pengguna', $pengguna->rowForForm($row), $row['id'], $row['username']) ?>
+        <td class="px-4 py-2"><?= e($row['iduser']) ?></td>
+        <td class="px-4 py-2"><?= e($row['username']) ?></td>
+        <td class="px-4 py-2"><?= e($row['role']) ?></td>
+        <?= baris_aksi('pengguna', $pengguna->rowForForm($row), $row['iduser'], $row['username']) ?>
       </tr>
       <?php endforeach; ?>
       <?php if (!$data): ?><tr class="empty"><td colspan="4">Belum ada data.</td></tr><?php endif; ?>

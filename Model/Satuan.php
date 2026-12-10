@@ -1,18 +1,13 @@
 <?php
 class Satuan extends Model
 {
-    protected $table  = 'skala';
+    protected $view = 'skala';
+    protected $table = 'skala';   // view sederhana, bisa INSERT/UPDATE/DELETE
+    protected $pk = 'idsatuan';
+    protected $label = 'Satuan';
     protected $entity = 'satuan';
-    protected $label  = 'Satuan';
 
-    protected $writeTable = 'satuan';
-    protected $writePk    = ['idsatuan', 'id'];
-    protected $columnMap  = [
-        'name'   => ['nama_satuan', 'nama', 'name'],
-        'status' => ['status'],
-    ];
-
-    public function fields(): array
+    public function fields()
     {
         return [
             ['name' => 'name',   'label' => 'Nama Satuan', 'type' => 'text', 'required' => true, 'max' => 45],
@@ -21,11 +16,37 @@ class Satuan extends Model
         ];
     }
 
-    public function options(): array
+    public function simpan($id, $d, $userId = null)
+    {
+        $name   = trim((string) ($d['name'] ?? ''));
+        $status = (int) ($d['status'] ?? 0);
+        if ($name === '') {
+            throw new Exception('Nama satuan wajib diisi.');
+        }
+
+        if ($id == 0) {
+            $this->run("INSERT INTO `skala` (`name`, `status`) VALUES (?, ?)", 'si', [$name, $status]);
+        } else {
+            $this->run("UPDATE `skala` SET `name` = ?, `status` = ? WHERE `idsatuan` = ?", 'sii', [$name, $status, $id]);
+        }
+    }
+
+    /** id => nama (untuk dropdown). */
+    public function options()
     {
         $out = [];
         foreach ($this->all() as $row) {
-            $out[$row['id']] = $row['name'];
+            $out[$row['idsatuan']] = $row['name'];
+        }
+        return $out;
+    }
+
+    /** nama => id (untuk membaca balik nilai view products). */
+    public function optionsByName()
+    {
+        $out = [];
+        foreach ($this->all() as $row) {
+            $out[$row['name']] = $row['idsatuan'];
         }
         return $out;
     }

@@ -1,80 +1,74 @@
 <?php
 class AuthController
 {
-    /** Pengguna yang sedang login: [id, username, role (admin|staff), role_name] atau null. */
-    public function user(): ?array
+    /** Kembalikan pesan error, atau '' kalau login berhasil. */
+    public function login($username, $password)
     {
-        return Session::get('user');
+        $username = trim((string) $username);
+        if ($username === '' || (string) $password === '') {
+            return 'Username dan password wajib diisi.';
+        }
+
+        $user = (new Pengguna())->cari($username);
+        if (!$user || !$this->verifyPassword((string) $password, (string) $user['passw'])) {
+            usleep(300000);
+            return 'Username atau password salah.';
+        }
+
+        $kind = Role::kind($user['role']);
+        if ($kind === null) {
+            return 'Role akun ini tidak diizinkan masuk.';
+        }
+
+        session_regenerate_id(true);
+        $_SESSION['user'] = [
+            'id'        => (int) $user['iduser'],
+            'username'  => $user['username'],
+            'role'      => $kind,
+            'role_name' => $user['role'],
+            'home'      => $kind === 'admin' ? 'dashboard_admin.php' : 'dashboard_kasir.php',
+        ];
+
+        return '';
     }
 
-    /** Halaman wajib login dengan role tertentu; selain itu dialihkan. */
-    public function requireRole(string $role): array
+    /**
+     * Pastikan sudah login. $roles boleh string atau array.
+     * Kalau role tidak sesuai, kembalikan ke halaman asal user.
+     */
+    public function cek($roles = '')
     {
-        $user = $this->user();
-        if (!$user) {
-            header('Location: login.php');
-            exit;
+        if (!isset($_SESSION['user'])) {
+            pindah('login.php');
         }
-        if ($user['role'] !== $role) {
-            header('Location: ' . self::homeFor($user));
-            exit;
+
+        $user = $_SESSION['user'];
+        if ($roles !== '') {
+            $allowed = is_array($roles) ? $roles : [$roles];
+            if (!in_array($user['role'], $allowed, true)) {
+                pindah($user['home']);
+            }
         }
         return $user;
     }
 
-    public static function homeFor(array $user): string
+    public static function homeFor($user)
     {
         return $user['role'] === 'admin' ? 'dashboard_admin.php' : 'dashboard_kasir.php';
     }
 
-    /** @return array ['ok' => bool, 'error' => ?string] */
-    public function login(string $username, string $password): array
+    public function logout()
     {
-        if ($username === '' || $password === '') {
-            return ['ok' => false, 'error' => 'Username dan password wajib diisi.'];
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $p = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
         }
-
-        try {
-            $row = (new Pengguna())->findForLogin($username);
-        } catch (PDOException $e) {
-            if (($e->errorInfo[1] ?? 0) === 1054) {
-                return ['ok' => false, 'error' => "Kolom 'password' tidak ditemukan pada view/tabel pengguna. Lihat README (bagian Login)."];
-            }
-            return ['ok' => false, 'error' => 'Gagal membaca data pengguna: ' . $e->getMessage()];
-        }
-
-        if (!$row || !self::verifyPassword($password, (string) $row['passw'])) {
-            usleep(400000); // perlambat tebakan password
-            return ['ok' => false, 'error' => 'Username atau password salah.'];
-        }
-
-        // kolom role berisi nama role (mis. 'admin'); bila berisi id angka, dicocokkan lewat view roles
-        $roleName = (string) $row['role'];
-        $roles    = (new Role())->options();
-        if (ctype_digit($roleName) && isset($roles[$roleName])) {
-            $roleName = $roles[$roleName];
-        }
-        $kind = Role::kind($roleName);
-        if ($kind === null) {
-            return ['ok' => false, 'error' => 'Role akun ini tidak diizinkan masuk (hanya Admin dan Staff).'];
-        }
-
-        Session::regenerate();
-        Session::set('user', [
-            'id'        => (int) $row['id'],
-            'username'  => $row['username'],
-            'role'      => $kind,
-            'role_name' => $roleName,
-        ]);
-        return ['ok' => true, 'error' => null];
+        session_destroy();
     }
 
-    public function logout(): void
-    {
-        Session::destroy();
-    }
-
-    private static function verifyPassword(string $input, string $stored): bool
+    /** Dukung bcrypt/argon2, hash lama (md5/sha1/sha256), dan teks biasa. */
+    private function verifyPassword($input, $stored)
     {
         if ($stored === '') {
             return false;

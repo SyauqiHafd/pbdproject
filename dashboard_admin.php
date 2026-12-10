@@ -1,8 +1,7 @@
 <?php
 require_once __DIR__ . '/bootstrap.php';
 
-$auth = new AuthController();
-$user = $auth->requireRole('admin');          
+$user = (new AuthController())->cek('admin');
 $barang   = new Barang();
 $satuan   = new Satuan();
 $vendor   = new Vendor();
@@ -18,7 +17,7 @@ $kartustok  = new KartuStok();
 
 $home = (new DashboardController($user))->admin();
 
-$transaksiModals = true;   
+$transaksiModals = true;
 
 $modals = ['barang' => $barang, 'satuan' => $satuan, 'vendor' => $vendor,
            'margin' => $margin, 'pengguna' => $pengguna, 'role' => $role];
@@ -37,7 +36,6 @@ $menus = [
         ['key' => 'transaksi', 'label' => 'Transaksi', 'icon' => 'clipboard', 'children' => [
             ['key' => 'pengadaan',  'label' => 'Pengadaan'],
             ['key' => 'penerimaan', 'label' => 'Penerimaan'],
-            ['key' => 'retur',      'label' => 'Retur'],
             ['key' => 'penjualan',  'label' => 'Penjualan'],
             ['key' => 'kartustok',  'label' => 'Kartu Stok'],
         ]],
@@ -49,7 +47,7 @@ $menus = [
 ];
 
 $keys   = ['dashboard', 'barang', 'satuan', 'vendor', 'margin', 'pengguna', 'role',
-          'pengadaan', 'penerimaan', 'retur', 'penjualan', 'kartustok'];
+           'pengadaan', 'penerimaan', 'retur', 'penjualan', 'kartustok'];
 $active = in_array($_GET['menu'] ?? '', $keys, true) ? $_GET['menu'] : 'dashboard';
 
 $pageTitle         = 'Dashboard Admin';
@@ -85,10 +83,6 @@ include __DIR__ . '/View/layout/header.php';
 
       <section id="menu-penerimaan" class="menu-page<?= $active === 'penerimaan' ? '' : ' hidden' ?>">
         <?php include __DIR__ . '/View/penerimaan.php'; ?>
-      </section>
-
-      <section id="menu-retur" class="menu-page<?= $active === 'retur' ? '' : ' hidden' ?>">
-        <?php include __DIR__ . '/View/retur.php'; ?>
       </section>
 
       <section id="menu-penjualan" class="menu-page<?= $active === 'penjualan' ? '' : ' hidden' ?>">

@@ -1,25 +1,35 @@
 <?php
 class Role extends Model
 {
-    protected $table      = 'roles';
-    protected $primaryKey = 'idrole';
-    protected $entity     = 'role';
-    protected $label      = 'Role';
+    protected $view = 'roles';
+    protected $table = 'roles';   // view sederhana
+    protected $pk = 'idrole';
+    protected $label = 'Role';
+    protected $entity = 'role';
 
-    protected $writeTable = 'role';
-    protected $writePk    = ['idrole', 'id'];
-    protected $columnMap  = [
-        'nama_role' => ['nama_role', 'nama'],
-    ];
-
-    public function fields(): array
+    public function fields()
     {
         return [
             ['name' => 'nama_role', 'label' => 'Nama Role', 'type' => 'text', 'required' => true, 'max' => 100],
         ];
     }
 
-    public function options(): array
+    public function simpan($id, $d, $userId = null)
+    {
+        $nama = trim((string) ($d['nama_role'] ?? ''));
+        if ($nama === '') {
+            throw new Exception('Nama role wajib diisi.');
+        }
+
+        if ($id == 0) {
+            $this->run("INSERT INTO `roles` (`nama_role`) VALUES (?)", 's', [$nama]);
+        } else {
+            $this->run("UPDATE `roles` SET `nama_role` = ? WHERE `idrole` = ?", 'si', [$nama, $id]);
+        }
+    }
+
+    /** idrole => nama_role. */
+    public function options()
     {
         $out = [];
         foreach ($this->all() as $row) {
@@ -28,7 +38,8 @@ class Role extends Model
         return $out;
     }
 
-    public function names(): array
+    /** nama_role => nama_role. */
+    public function names()
     {
         $out = [];
         foreach ($this->all() as $row) {
@@ -37,13 +48,16 @@ class Role extends Model
         return $out;
     }
 
-    public static function kind($namaRole): ?string
+    public static function kind($namaRole)
     {
         $n = strtolower((string) $namaRole);
         if (strpos($n, 'admin') !== false) {
             return 'admin';
         }
-        if (strpos($n, 'staff') !== false || strpos($n, 'staf') !== false || strpos($n, 'kasir') !== false) {
+        if (strpos($n, 'kasir') !== false) {
+            return 'kasir';
+        }
+        if (strpos($n, 'staff') !== false || strpos($n, 'staf') !== false) {
             return 'staff';
         }
         return null;

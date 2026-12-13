@@ -4,8 +4,8 @@ $bolehProses = in_array($user['role'], ['admin', 'staff'], true) && $siap;
 $menunggu = $riwayat = $detailTerima = [];
 $galatMuat = '';
 
-// Jangan membaca data penerimaan bila database belum siap, dan jangan biarkan
-// error query memutus seluruh halaman (menu lain dan script ikut hilang).
+
+
 if ($siap) {
     try {
         $menunggu     = $penerimaan->menunggu();

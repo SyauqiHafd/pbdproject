@@ -2,13 +2,13 @@
 class Pengadaan extends Model
 {
     protected $view = 'procurement';
-    protected $table = 'procurement';   // view sederhana
+    protected $table = 'procurement';   
     protected $pk = 'idpengadaan';
     protected $label = 'Pengadaan';
     protected $entity = 'pengadaan';
     protected $orderDir = 'DESC';
 
-    /** $status 'P' / 'A' / 'C' untuk menyaring; '%' = semua status. */
+    
     public function all($status = '%')
     {
         return $this->rows(
@@ -48,7 +48,7 @@ class Pengadaan extends Model
         );
     }
 
-    /** Semua detail, dikelompokkan per idpengadaan (untuk modal detail). */
+    
     public function detailMap()
     {
         $rows = $this->rows(

@@ -1,8 +1,8 @@
 <?php
 class Margin extends Model
 {
-    protected $view = 'margins';              // view kompleks: hanya SELECT
-    protected $table = 'margin_penjualan';    // tulis ke tabel asli
+    protected $view = 'margins';              
+    protected $table = 'margin_penjualan';    
     protected $pk = 'idmargin_penjualan';
     protected $label = 'Margin';
     protected $entity = 'margin';
@@ -40,7 +40,7 @@ class Margin extends Model
         }
     }
 
-    /** Persen margin yang sedang berlaku (null kalau belum ada). */
+    
     public function persenAktif()
     {
         $hasil = $this->rows(

@@ -1,7 +1,7 @@
 <?php
 class AuthController
 {
-    /** Kembalikan pesan error, atau '' kalau login berhasil. */
+    
     public function login($username, $password)
     {
         $username = trim((string) $username);
@@ -32,10 +32,7 @@ class AuthController
         return '';
     }
 
-    /**
-     * Pastikan sudah login. $roles boleh string atau array.
-     * Kalau role tidak sesuai, kembalikan ke halaman asal user.
-     */
+    
     public function cek($roles = '')
     {
         if (!isset($_SESSION['user'])) {
@@ -67,7 +64,7 @@ class AuthController
         session_destroy();
     }
 
-    /** Dukung bcrypt/argon2, hash lama (md5/sha1/sha256), dan teks biasa. */
+    
     private function verifyPassword($input, $stored)
     {
         if ($stored === '') {

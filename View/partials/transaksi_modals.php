@@ -1,15 +1,11 @@
 <?php
-/**
- * Modal transaksi: pengadaan (admin/staff), penjualan (admin/kasir),
- * penerimaan dengan jumlah diterima + konfirmasi batal (admin/staff), detail, dan nota.
- * Variabel: $user, $penjualan
- */
+
 $csrf          = csrf_token();
 $canPengadaan  = in_array($user['role'], ['admin', 'staff'], true);
 $canPenerimaan = $canPengadaan;
 $canPenjualan  = in_array($user['role'], ['admin', 'kasir'], true);
 
-// Nota penjualan yang baru dibuat (tampil sekali).
+
 $notaId = $_SESSION['nota'] ?? null;
 unset($_SESSION['nota']);
 $nota = ($notaId && $canPenjualan) ? $penjualan->nota((int) $notaId) : null;
@@ -25,7 +21,7 @@ $marginAktif = ($siap && $canPenjualan) ? $penjualan->marginAktif() : null;
   $vendors    = $mp->vendorOptions();
   $barangBeli = $mp->barangOptions();
 ?>
-<!-- ---------------------------- Buat pengadaan ---------------------------- -->
+
 <dialog class="modal modal-lg" id="modal-pengadaan">
   <form method="post" action="transaksi.php" class="modal-card" autocomplete="off" data-lines-form>
     <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
@@ -86,7 +82,7 @@ $marginAktif = ($siap && $canPenjualan) ? $penjualan->marginAktif() : null;
 <?php endif; ?>
 
 <?php if ($canPenjualan): ?>
-<!-- ---------------------------- Buat penjualan ---------------------------- -->
+
 <dialog class="modal modal-lg" id="modal-penjualan">
   <form method="post" action="transaksi.php" class="modal-card" autocomplete="off" data-lines-form>
     <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
@@ -141,7 +137,7 @@ $marginAktif = ($siap && $canPenjualan) ? $penjualan->marginAktif() : null;
 <?php endif; ?>
 
 <?php if ($canPenerimaan): ?>
-<!-- ------------------- Terima pengadaan (jumlah bisa disesuaikan) ------------------- -->
+
 <dialog class="modal modal-lg" id="modal-terima">
   <form method="post" action="transaksi.php" class="modal-card" autocomplete="off">
     <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
@@ -172,7 +168,7 @@ $marginAktif = ($siap && $canPenjualan) ? $penjualan->marginAktif() : null;
   </form>
 </dialog>
 
-<!-- ------------------------- Konfirmasi batalkan pengadaan ------------------------- -->
+
 <dialog class="modal modal-sm" id="modal-proses">
   <form method="post" action="transaksi.php" class="modal-card">
     <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
@@ -194,7 +190,7 @@ $marginAktif = ($siap && $canPenjualan) ? $penjualan->marginAktif() : null;
 </dialog>
 <?php endif; ?>
 
-<!-- ------------------------------ Detail transaksi ------------------------------ -->
+
 <dialog class="modal modal-lg" id="modal-detail">
   <div class="modal-card">
     <header class="modal-head">
@@ -216,7 +212,7 @@ $marginAktif = ($siap && $canPenjualan) ? $penjualan->marginAktif() : null;
 </dialog>
 
 <?php if ($nota): $h = $nota['header']; ?>
-<!-- ------------------------- Nota: penjualan berhasil ------------------------- -->
+
 <dialog class="modal modal-lg" id="modal-nota" data-autoopen>
   <div class="modal-card">
     <header class="modal-head">

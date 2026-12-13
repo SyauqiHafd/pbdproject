@@ -1,5 +1,5 @@
 <?php
-/** Ikon SVG inline (gaya garis, 24x24). */
+
 class Icon
 {
     private static $paths = [

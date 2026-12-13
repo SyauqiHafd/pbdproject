@@ -2,7 +2,7 @@
 class Role extends Model
 {
     protected $view = 'roles';
-    protected $table = 'roles';   // view sederhana
+    protected $table = 'roles';   
     protected $pk = 'idrole';
     protected $label = 'Role';
     protected $entity = 'role';
@@ -28,7 +28,7 @@ class Role extends Model
         }
     }
 
-    /** idrole => nama_role. */
+    
     public function options()
     {
         $out = [];
@@ -38,7 +38,7 @@ class Role extends Model
         return $out;
     }
 
-    /** nama_role => nama_role. */
+    
     public function names()
     {
         $out = [];

@@ -1,17 +1,10 @@
 <?php
-/**
- * Model dasar.
- *
- * Aturan akses data:
- * - SELECT selalu melalui VIEW ($view).
- * - INSERT/UPDATE/DELETE melalui $table. Untuk view sederhana $table = $view;
- *   untuk view kompleks (products, pengguna, margins) $table = tabel asli.
- */
+
 class Model
 {
     protected $conn;
-    protected $view;       // sumber baca (view)
-    protected $table;      // sumber tulis (view sederhana / tabel asli)
+    protected $view;       
+    protected $table;      
     protected $pk = 'id';
     protected $label = '';
     protected $entity = '';
@@ -44,10 +37,7 @@ class Model
         return $rows;
     }
 
-    /**
-     * Jalankan CALL procedure dan habiskan seluruh result set agar koneksi
-     * tidak "out of sync".
-     */
+
     protected function call($sql)
     {
         $result = $this->conn->query($sql);
@@ -108,13 +98,11 @@ class Model
         return $this->pk;
     }
 
-    /** Definisi field untuk modal tambah/ubah. */
     public function fields()
     {
         return [];
     }
 
-    /** Nilai baris untuk mengisi form edit. */
     public function rowForForm($row)
     {
         $out = [];
@@ -128,13 +116,11 @@ class Model
         return $out;
     }
 
-    /** Simpan data. Model turunan wajib mengimplementasikan. */
     public function simpan($id, $d, $userId = null)
     {
         throw new RuntimeException('Simpan belum diimplementasikan untuk ' . static::class . '.');
     }
 
-    /** Cek apakah function, procedure, dan trigger transaksi sudah terpasang. */
     public static function transaksiSiap()
     {
         static $siap = null;

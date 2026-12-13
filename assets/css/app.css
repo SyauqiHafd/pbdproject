@@ -1,19 +1,19 @@
 
 :root {
-  --page:        #DCDCE8;   /* latar luar */
-  --surface:     #F6F6FC;   /* area utama */
+  --page:        #DCDCE8;   
+  --surface:     #F6F6FC;   
   --sidebar:     #F3F3FA;
   --card:        #FFFFFF;
   --line:        #E7E7F1;
-  --ink:         #14162A;   /* teks utama */
+  --ink:         #14162A;   
   --muted:       #8A8CA3;
   --muted-2:     #6E7088;
-  --primary:     #7C83CF;   /* periwinkle (batang terpilih) */
+  --primary:     #7C83CF;   
   --primary-ink: #6A71BF;
   --primary-soft:#ECECF8;
-  --accent:      #C7366F;   /* magenta/crimson */
+  --accent:      #C7366F;   
   --accent-soft: #FBEAF1;
-  --dark:        #0E1120;   /* tombol gelap */
+  --dark:        #0E1120;   
   --pink-1: #F8DEE5;  --pink-2: #F4D3DF;
   --lilac-1:#E8E6F7;  --lilac-2:#DDDCF4;
   --blend-1:#F3DDE9;  --blend-2:#D9D8F2;
@@ -101,7 +101,7 @@ button, input, select { font: inherit; color: inherit; }
 .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
 .role-chip { font-size: 13px; font-weight: 700; color: var(--muted-2); }
 
-/* submenu (grup yang bisa dibuka-tutup) */
+
 .nav-parent { width: 100%; border: 0; background: transparent; cursor: pointer; text-align: left; }
 .nav-parent .icon:last-child { margin-left: auto; transition: transform .2s; }
 .nav-parent.open .icon:last-child { transform: rotate(180deg); }
@@ -152,7 +152,7 @@ button, input, select { font: inherit; color: inherit; }
 .chart-total { display: flex; align-items: center; gap: 8px; color: #CFD0E6; }
 .chart-total strong { font-size: 20px; color: var(--ink); font-weight: 800; }
 
-/* area batang = tinggi grafik - 26px (ruang label sumbu X); gelembung nilai ada di atas batang */
+
 .chart { display: flex; gap: 12px; height: 310px; padding-top: 38px; }
 .chart-axis {
   display: flex; flex-direction: column; justify-content: space-between;
@@ -293,7 +293,7 @@ button, input, select { font: inherit; color: inherit; }
 
 .modal-lg { width: min(720px, calc(100vw - 32px)); }
 
-/* baris barang pada form pengadaan / penjualan */
+
 .lines { display: grid; gap: 10px; }
 .line { display: grid; grid-template-columns: minmax(0, 1fr) 88px minmax(0, 160px) 34px; gap: 10px; align-items: center; }
 .line select, .line input {

@@ -2,7 +2,7 @@
 class KartuStok extends Model
 {
     protected $view = 'stoks';
-    protected $table = 'stoks';   // view sederhana (hanya dibaca aplikasi)
+    protected $table = 'stoks';   
     protected $pk = 'idkartu_stok';
     protected $label = 'Kartu Stok';
     protected $entity = 'kartustok';

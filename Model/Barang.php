@@ -1,8 +1,8 @@
 <?php
 class Barang extends Model
 {
-    protected $view = 'products';   // view kompleks: hanya SELECT
-    protected $table = 'barang';    // tulis ke tabel asli
+    protected $view = 'products';   
+    protected $table = 'barang';    
     protected $pk = 'idbarang';
     protected $label = 'Barang';
     protected $entity = 'barang';
@@ -82,7 +82,7 @@ class Barang extends Model
         return $this->count('status = 1');
     }
 
-    /** idbarang => nama. */
+    
     public function options()
     {
         $out = [];

@@ -1,8 +1,5 @@
 <?php
-/**
- * Modal tambah/ubah per tabel (dibuat dari Model::fields()) + modal konfirmasi hapus.
- * Variabel: $modals = [entity => Model]
- */
+
 $csrf = csrf_token();
 ?>
 <?php foreach ($modals as $key => $model): ?>

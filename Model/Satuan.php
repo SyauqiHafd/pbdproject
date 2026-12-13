@@ -2,7 +2,7 @@
 class Satuan extends Model
 {
     protected $view = 'skala';
-    protected $table = 'skala';   // view sederhana, bisa INSERT/UPDATE/DELETE
+    protected $table = 'skala';   
     protected $pk = 'idsatuan';
     protected $label = 'Satuan';
     protected $entity = 'satuan';
@@ -31,7 +31,7 @@ class Satuan extends Model
         }
     }
 
-    /** id => nama (untuk dropdown). */
+    
     public function options()
     {
         $out = [];
@@ -41,7 +41,7 @@ class Satuan extends Model
         return $out;
     }
 
-    /** nama => id (untuk membaca balik nilai view products). */
+    
     public function optionsByName()
     {
         $out = [];

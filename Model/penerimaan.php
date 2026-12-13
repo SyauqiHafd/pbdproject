@@ -2,13 +2,13 @@
 class Penerimaan extends Model
 {
     protected $view = 'logistik';
-    protected $table = 'logistik';   // view sederhana
+    protected $table = 'logistik';   
     protected $pk = 'idpenerimaan';
     protected $label = 'Penerimaan';
     protected $entity = 'penerimaan';
     protected $orderDir = 'DESC';
 
-    /** Riwayat: satu baris per kejadian penerimaan/pembatalan. unit_terima = yang diterima pada kejadian itu. */
+    
     public function all()
     {
         return $this->rows(
@@ -29,7 +29,7 @@ class Penerimaan extends Model
         );
     }
 
-    /** Barang yang diterima pada tiap penerimaan, dikelompokkan per idpenerimaan (modal detail riwayat). */
+    
     public function detailMap()
     {
         $rows = $this->rows(
@@ -45,7 +45,7 @@ class Penerimaan extends Model
         return $map;
     }
 
-    /** Pengadaan yang masih menunggu (belum terpenuhi seluruhnya), termasuk yang sudah diterima sebagian. */
+    
     public function menunggu()
     {
         $rows = $this->rows(
@@ -81,10 +81,7 @@ class Penerimaan extends Model
         return $rows;
     }
 
-    /**
-     * Baris pengadaan beserta jumlah dipesan, yang sudah diterima, dan sisanya.
-     * Dikelompokkan per idpengadaan; $idpengadaan = null untuk semua pengadaan.
-     */
+    
     private function barisSisa($idpengadaan = null)
     {
         $sql = "SELECT d.idpengadaan, d.iddetail_pengadaan AS iddetail, b.name AS nama,
@@ -115,14 +112,7 @@ class Penerimaan extends Model
         return $map;
     }
 
-    /**
-     * $aksi: 'A' = terima, 'C' = batalkan sisa pengadaan.
-     * $diterima: untuk 'A', peta iddetail_pengadaan => jumlah yang diterima sekarang
-     *            (0 sampai sisa yang belum diterima; 0 = belum datang, tetap menunggu).
-     * Pengadaan baru berstatus Diterima setelah seluruh barang terpenuhi.
-     * Mengembalikan ['id' => idpenerimaan, 'diterima' => unit diterima sekarang,
-     *                'sisa' => unit yang masih menunggu setelah proses ini].
-     */
+    
     public function proses($idpengadaan, $userId, $aksi, array $diterima = [])
     {
         if (!in_array($aksi, ['A', 'C'], true)) {
@@ -160,11 +150,7 @@ class Penerimaan extends Model
         }
     }
 
-    /**
-     * Pastikan jumlah diterima tiap baris valid (bilangan bulat 0..sisa) dan
-     * minimal satu unit diterima. Pemeriksaan akhir tetap di procedure database.
-     * Mengembalikan [peta jumlah, unit diterima sekarang, unit yang masih menunggu].
-     */
+    
     private function periksaJumlah($idpengadaan, array $diterima)
     {
         $baris = $this->barisSisa($idpengadaan)[$idpengadaan] ?? [];
@@ -177,7 +163,7 @@ class Penerimaan extends Model
         $terima = 0;
         foreach ($baris as $b) {
             if ($b['sisa'] <= 0) {
-                continue;   // baris ini sudah terpenuhi
+                continue;   
             }
             $raw = isset($diterima[$b['id']]) ? trim((string) $diterima[$b['id']]) : '';
             if ($raw === '' || !ctype_digit($raw)) {

@@ -2,7 +2,7 @@
 class Vendor extends Model
 {
     protected $view = 'companies';
-    protected $table = 'companies';   // view sederhana
+    protected $table = 'companies';
     protected $pk = 'idvendor';
     protected $label = 'Vendor';
     protected $entity = 'vendor';

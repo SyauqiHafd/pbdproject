@@ -1,13 +1,13 @@
 <?php
-// =====================================================================
-//  Bootstrap aplikasi (tanpa folder Core).
-//  Semua helper ditulis prosedural agar mudah dipakai dari view mana pun.
-// =====================================================================
+
+
+
+
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
-// Class dimuat otomatis dari folder Model dan Controller
+
 spl_autoload_register(function ($class) {
     foreach (['Model', 'Controller'] as $folder) {
         $file = __DIR__ . '/' . $folder . '/' . strtolower($class) . '.php';
@@ -23,9 +23,9 @@ const BADAN      = ['P' => 'PT', 'C' => 'CV', 'U' => 'UD', 'D' => 'Toko'];
 const STATUS     = ['P' => 'Menunggu', 'A' => 'Diterima', 'C' => 'Dibatalkan'];
 const JENIS_STOK = ['T' => 'Penerimaan', 'J' => 'Penjualan', 'R' => 'Retur'];
 
-// ---------------------------------------------------------------------
-// Teks & angka
-// ---------------------------------------------------------------------
+
+
+
 function e($teks)
 {
     return htmlspecialchars((string) $teks, ENT_QUOTES, 'UTF-8');
@@ -66,9 +66,9 @@ function potong($s, $max)
     return function_exists('mb_substr') ? mb_substr($s, 0, $max, 'UTF-8') : substr($s, 0, $max);
 }
 
-// ---------------------------------------------------------------------
-// Pesan & navigasi
-// ---------------------------------------------------------------------
+
+
+
 function pesan($tipe, $teks)
 {
     $_SESSION['flash'][] = ['type' => $tipe, 'message' => $teks];
@@ -87,9 +87,9 @@ function pindah($url)
     exit;
 }
 
-// ---------------------------------------------------------------------
-// CSRF
-// ---------------------------------------------------------------------
+
+
+
 function csrf_token()
 {
     if (empty($_SESSION['csrf'])) {
@@ -105,9 +105,9 @@ function cek_csrf($token)
         && hash_equals($_SESSION['csrf'], $token);
 }
 
-// ---------------------------------------------------------------------
-// Ikon SVG inline (gaya garis, 24x24)
-// ---------------------------------------------------------------------
+
+
+
 function ikon($name, $size = 18)
 {
     static $paths = [
@@ -142,9 +142,9 @@ function ikon($name, $size = 18)
         . $body . '</svg>';
 }
 
-// ---------------------------------------------------------------------
-// Label tampilan
-// ---------------------------------------------------------------------
+
+
+
 function label_jenis($kode)
 {
     return JENIS[$kode] ?? (string) $kode;
@@ -195,9 +195,9 @@ function label_rupiah($v)
     return 'Rp ' . number_format((float) $v, 0, ',', '.');
 }
 
-// ---------------------------------------------------------------------
-// Potongan HTML yang dipakai berulang
-// ---------------------------------------------------------------------
+
+
+
 function baris_aksi($entity, $formRow, $id, $name)
 {
     return '<td class="px-4 py-2 actions">'

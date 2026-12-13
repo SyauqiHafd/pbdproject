@@ -109,7 +109,7 @@ class TransaksiController
         }
     }
 
-    /** Ambil baris barang dan jumlah dari form; baris kosong dilewati. */
+    
     private function items()
     {
         $barang = $_POST['barang'] ?? [];
@@ -148,19 +148,6 @@ class TransaksiController
         $code = (int) $e->getCode();
         if (method_exists($e, 'getSqlState') && $e->getSqlState() === '45000') {
             return $e->getMessage();
-        }
-
-        switch ($code) {
-            case 1644:
-                return $e->getMessage();
-            case 1305:
-                return 'Function/procedure/trigger transaksi belum terpasang. Impor database/proyek_uts.sql.';
-            case 1451:
-                return 'Data tidak dapat diubah karena masih dipakai oleh data lain.';
-            case 1452:
-                return 'Data yang dipilih (referensi) tidak valid.';
-            case 1062:
-                return 'Data sudah ada (duplikat). Coba ulangi.';
         }
 
         return 'Gagal memproses transaksi: ' . potong($e->getMessage(), 200);

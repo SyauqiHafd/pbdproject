@@ -2,7 +2,7 @@
 class Penjualan extends Model
 {
     protected $view = 'sales';
-    protected $table = 'sales';   // view sederhana
+    protected $table = 'sales';   
     protected $pk = 'idpenjualan';
     protected $label = 'Penjualan';
     protected $entity = 'penjualan';
@@ -59,7 +59,7 @@ class Penjualan extends Model
         return $map;
     }
 
-    /** Barang aktif yang stoknya masih ada, lengkap dengan harga jual. */
+    
     public function barangTersedia()
     {
         return $this->rows(
@@ -86,7 +86,7 @@ class Penjualan extends Model
         return $this->count('DATE(created_at) = CURDATE()');
     }
 
-    /** $items = [[idbarang, jumlah], ...]. */
+    
     public function buat($userId, $items)
     {
         if (!$items) {

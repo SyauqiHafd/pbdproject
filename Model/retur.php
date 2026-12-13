@@ -2,7 +2,7 @@
 class Retur extends Model
 {
     protected $view = 'returns';
-    protected $table = 'returns';   // view sederhana
+    protected $table = 'returns';   
     protected $pk = 'idretur';
     protected $label = 'Retur';
     protected $entity = 'retur';

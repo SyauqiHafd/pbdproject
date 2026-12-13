@@ -1,8 +1,8 @@
 <?php
 class Pengguna extends Model
 {
-    protected $view = 'pengguna';       // view kompleks: hanya SELECT
-    protected $table = 'user';          // tulis ke tabel asli
+    protected $view = 'pengguna';       
+    protected $table = 'user';          
     protected $pk = 'iduser';
     protected $label = 'Pengguna';
     protected $entity = 'pengguna';
@@ -68,7 +68,7 @@ class Pengguna extends Model
         }
     }
 
-    /** Dipakai saat login. */
+    
     public function cari($username)
     {
         $hasil = $this->rows(

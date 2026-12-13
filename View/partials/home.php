@@ -1,5 +1,5 @@
 <?php
-/** Halaman Home. Variabel: $home (dari DashboardController). */
+
 $chart = $home['chart'];
 $panel = $home['panel'];
 ?>
